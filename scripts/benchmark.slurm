@@ -4,8 +4,8 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=4
 #SBATCH --cpus-per-task=1
-#SBATCH --mem=8G
-#SBATCH --time=00:30:00
+#SBATCH --mem=16G
+#SBATCH --time=01:00:00
 #SBATCH --output=results/slurm-%j.out
 #SBATCH --error=results/slurm-%j.err
 
@@ -29,8 +29,7 @@ export OMPI_MCA_btl=self,tcp
 export OMP_DYNAMIC=FALSE
 export OMP_PROC_BIND=FALSE
 
-make bench_seq bench_omp bench_mpi bench_hybrid
-
+make everything
 CSV="results/benchmark_${SLURM_JOB_ID}.csv"
 
 run_test() {
@@ -39,7 +38,7 @@ run_test() {
     local n="$3"
     local procs="$4"
     local threads="$5"
-
+    local leaf="$6"
     echo ""
     echo ">>> Backend=$backend Algo=$algo N=$n Procs=$procs Threads=$threads"
 
@@ -47,42 +46,58 @@ run_test() {
 
     case "$backend" in
         seq)
-            ./bench_seq \
+            ./bin/bench_seq \
                 --algo "$algo" --n "$n" \
+                --leaf "$leaf" \
                 --trials 3 --machine HPC \
                 --csv "$CSV"
             ;;
 
         omp)
-            ./bench_omp \
+            ./bin/bench_omp \
                 --algo "$algo" --n "$n" \
+                --leaf "$leaf" \
                 --trials 3 --machine HPC \
                 --csv "$CSV"
             ;;
 
         mpi)
-            mpirun --bind-to none -np "$procs" ./bench_mpi \
+            mpirun --bind-to none -np "$procs" 	./bin/bench_mpi \
                 --algo "$algo" --n "$n" \
+                --leaf "$leaf" \
                 --trials 3 --machine HPC \
                 --csv "$CSV"
             ;;
 
         hybrid)
-            mpirun --bind-to none -np "$procs" ./bench_hybrid \
+            mpirun --bind-to none -np "$procs" 	./bin/bench_hybrid \
                 --algo "$algo" --n "$n" \
+                --leaf "$leaf" \
                 --trials 3 --machine HPC \
                 --csv "$CSV"
             ;;
     esac
 }
 
-N=512
+N=5000
 
-for algo in naive strassen; do
-    run_test seq "$algo" "$N" 1 1
-    run_test omp "$algo" "$N" 1 4
-    run_test mpi "$algo" "$N" 4 1
-    run_test hybrid "$algo" "$N" 2 2
+echo ">>> Running N=$N benchmark"
+
+# Naive: leaf does not affect the algorithm
+run_test seq    naive "$N" 1 1 128
+run_test omp    naive "$N" 1 4 128
+run_test mpi    naive "$N" 4 1 128
+run_test hybrid naive "$N" 2 2 128
+
+# Strassen leaf-size tuning
+for leaf in 64 128 256; do
+    echo ""
+    echo ">>> Strassen leaf-size tuning: leaf=$leaf"
+
+    run_test seq    strassen "$N" 1 1 "$leaf"
+    run_test omp    strassen "$N" 1 4 "$leaf"
+    run_test mpi    strassen "$N" 4 1 "$leaf"
+    run_test hybrid strassen "$N" 2 2 "$leaf"
 done
 
 echo ""
