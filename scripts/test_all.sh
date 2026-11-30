@@ -9,6 +9,7 @@ LEAF=${3:-128}
 TRIALS=${4:-3}
 MACHINE=${MACHINE:-$(hostname)}
 CSV=results/trial_test.csv
+LOG=results/trial_run.log
 FLAGS="-O3 -Wall -Wextra -std=c++17 -Iinclude"
 SRC="src/matrix.cpp src/algorithms.cpp"
 
@@ -23,19 +24,19 @@ echo "=== [2/3] Correctness test ==="
 ./bin/test_strassen_omp
 
 echo "=== [3/3] Trial benchmark (N=$N threads=$T leaf=$LEAF trials=$TRIALS) ==="
-rm -f "$CSV"
+rm -f "$CSV" "$LOG"
 for algo in naive strassen; do
-  ./bin/bench_seq --algo $algo --n "$N" --leaf "$LEAF" --trials "$TRIALS" --machine "$MACHINE" --csv "$CSV"
-  OMP_NUM_THREADS=$T ./bin/bench_omp --algo $algo --n "$N" --leaf "$LEAF" --trials "$TRIALS" --machine "$MACHINE" --csv "$CSV"
+  ./bin/bench_seq --algo $algo --n "$N" --leaf "$LEAF" --trials "$TRIALS" --machine "$MACHINE" --csv "$CSV" | tee -a "$LOG"
+  OMP_NUM_THREADS=$T ./bin/bench_omp --algo $algo --n "$N" --leaf "$LEAF" --trials "$TRIALS" --machine "$MACHINE" --csv "$CSV" | tee -a "$LOG"
 done
 
 echo "=== Results ($CSV) ==="
 column -t -s, "$CSV"
 grep -q FAILED "$CSV" && { echo "FAILED rows found"; exit 1; }
 
-echo "=== Speedup, Efficiency & GFLOPS (avg over $TRIALS trials) ==="
-python3 - "$CSV" <<'EOF'
-import csv, sys
+echo "=== Speedup, Efficiency, GFLOPS & MaxErr (avg over $TRIALS trials) ==="
+python3 - "$CSV" "$LOG" <<'EOF'
+import csv, re, sys
 from collections import defaultdict
 
 times = defaultdict(list)
@@ -46,9 +47,18 @@ with open(sys.argv[1]) as f:
         times[key].append(float(r["ExecutionTime_s"]))
         gflops[key].append(float(r["GFLOPS"]))
 
+max_errs = defaultdict(float)
+pat = re.compile(r"^(\w+)\s+(\w+)\s+n=\d+\s+procs=\d+\s+threads=(\d+).*max_err=([0-9eE.+\-]+)")
+with open(sys.argv[2]) as f:
+    for line in f:
+        m = pat.search(line)
+        if m:
+            key = (m.group(1), m.group(2), int(m.group(3)))
+            max_errs[key] = max(max_errs[key], float(m.group(4)))
+
 avg_t = {k: sum(v) / len(v) for k, v in times.items()}
 avg_g = {k: sum(v) / len(v) for k, v in gflops.items()}
-print(f"{'Algorithm':<10} {'Backend':<8} {'Threads':>7} {'AvgTime_s':>11} {'AvgGFLOPS':>11} {'Speedup':>9} {'Efficiency':>11}")
+print(f"{'Algorithm':<10} {'Backend':<8} {'Threads':>7} {'AvgTime_s':>11} {'AvgGFLOPS':>11} {'Speedup':>9} {'Efficiency':>11} {'MaxErr':>12}")
 for algo in ("naive", "strassen"):
     t_seq = avg_t.get((algo, "seq", 1))
     for (a, be, th), t_val in sorted(avg_t.items()):
@@ -56,6 +66,7 @@ for algo in ("naive", "strassen"):
             continue
         sp = (t_seq / t_val) if t_seq and t_val > 0 else 0.0
         eff = (sp / th * 100.0) if th > 0 else 0.0
-        print(f"{a:<10} {be:<8} {th:>7} {t_val:>11.6f} {avg_g[(a, be, th)]:>11.3f} {sp:>8.2f}x {eff:>10.2f}%")
+        err_str = f"{max_errs[(a, be, th)]:.2e}"
+        print(f"{a:<10} {be:<8} {th:>7} {t_val:>11.6f} {avg_g[(a, be, th)]:>11.3f} {sp:>8.2f}x {eff:>10.2f}% {err_str:>12}")
 EOF
 echo "ALL OK"
