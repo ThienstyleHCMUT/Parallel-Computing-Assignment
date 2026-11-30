@@ -34,9 +34,9 @@ echo "=== Results ($CSV) ==="
 column -t -s, "$CSV"
 grep -q FAILED "$CSV" && { echo "FAILED rows found"; exit 1; }
 
-echo "=== Speedup, Efficiency, GFLOPS & MaxErr (avg over $TRIALS trials) ==="
+echo "=== Median Time, Speedup, Efficiency, GFLOPS & MaxErr ($TRIALS trials) ==="
 python3 - "$CSV" "$LOG" <<'EOF'
-import csv, re, sys
+import csv, re, statistics, sys
 from collections import defaultdict
 
 times = defaultdict(list)
@@ -56,12 +56,12 @@ with open(sys.argv[2]) as f:
             key = (m.group(1), m.group(2), int(m.group(3)))
             max_errs[key] = max(max_errs[key], float(m.group(4)))
 
-avg_t = {k: sum(v) / len(v) for k, v in times.items()}
+med_t = {k: statistics.median(v) for k, v in times.items()}
 avg_g = {k: sum(v) / len(v) for k, v in gflops.items()}
-print(f"{'Algorithm':<10} {'Backend':<8} {'Threads':>7} {'AvgTime_s':>11} {'AvgGFLOPS':>11} {'Speedup':>9} {'Efficiency':>11} {'MaxErr':>12}")
+print(f"{'Algorithm':<10} {'Backend':<8} {'Threads':>7} {'MedTime_s':>11} {'AvgGFLOPS':>11} {'Speedup':>9} {'Efficiency':>11} {'MaxErr':>12}")
 for algo in ("naive", "strassen"):
-    t_seq = avg_t.get((algo, "seq", 1))
-    for (a, be, th), t_val in sorted(avg_t.items()):
+    t_seq = med_t.get((algo, "seq", 1))
+    for (a, be, th), t_val in sorted(med_t.items()):
         if a != algo:
             continue
         sp = (t_seq / t_val) if t_seq and t_val > 0 else 0.0
