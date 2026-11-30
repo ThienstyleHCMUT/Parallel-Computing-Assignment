@@ -1,0 +1,5 @@
+Machine label : laptop-A
+Hostname      : LAPTOP-SR97BLSJ
+Date          : Mon Nov 30 11:39:16 UTC 2026
+OS            : Ubuntu 26.04.1 LTS
+Kernel        : 6.18.33.2-microsoft-standard-WSL2

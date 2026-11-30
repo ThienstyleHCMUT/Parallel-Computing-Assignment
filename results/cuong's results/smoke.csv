@@ -1,0 +1,10 @@
+Machine,Algorithm,Backend,MatrixSize,Threads,Processes,LeafSize,Trial,ExecutionTime_s,GFLOPS,Status
+laptop-A,naive,seq,500,1,1,0,1,0.024350957,10.2665369579,PASSED
+laptop-A,naive,omp,500,1,1,0,1,0.023421585,10.6739146817,PASSED
+laptop-A,naive,omp,500,2,1,0,1,0.011426197,21.8795457491,PASSED
+laptop-A,strassen,seq,500,1,1,32,1,0.03015943,8.28928132926,PASSED
+laptop-A,strassen,omp,500,1,1,32,1,0.027846094,8.97791984757,PASSED
+laptop-A,strassen,omp,500,2,1,32,1,0.020963145,11.9256914933,PASSED
+laptop-A,strassen,seq,500,1,1,64,1,0.027256836,9.17201101404,PASSED
+laptop-A,strassen,omp,500,1,1,64,1,0.025993965,9.61761701226,PASSED
+laptop-A,strassen,omp,500,2,1,64,1,0.019960924,12.5244703101,PASSED

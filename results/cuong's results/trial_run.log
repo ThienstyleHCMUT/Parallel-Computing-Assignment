@@ -1,0 +1,12 @@
+naive seq n=500 procs=1 threads=1 trial=1  0.0281787 s  8.87194 GFLOPS  PASSED max_err=2.060e-15
+naive seq n=500 procs=1 threads=1 trial=2  0.0327306 s  7.63811 GFLOPS  PASSED max_err=2.060e-15
+naive seq n=500 procs=1 threads=1 trial=3  0.0338303 s  7.38982 GFLOPS  PASSED max_err=2.060e-15
+naive omp n=500 procs=1 threads=20 trial=1  0.0189676 s  13.1804 GFLOPS  PASSED max_err=2.060e-15
+naive omp n=500 procs=1 threads=20 trial=2  0.00741239 s  33.7273 GFLOPS  PASSED max_err=2.060e-15
+naive omp n=500 procs=1 threads=20 trial=3  0.00776431 s  32.1986 GFLOPS  PASSED max_err=2.060e-15
+strassen seq n=500 procs=1 threads=1 trial=1  0.0368436 s  6.78543 GFLOPS  PASSED max_err=2.277e-15
+strassen seq n=500 procs=1 threads=1 trial=2  0.0292366 s  8.55092 GFLOPS  PASSED max_err=2.277e-15
+strassen seq n=500 procs=1 threads=1 trial=3  0.0280047 s  8.92706 GFLOPS  PASSED max_err=2.277e-15
+strassen omp n=500 procs=1 threads=20 trial=1  0.0312818 s  7.99187 GFLOPS  PASSED max_err=2.277e-15
+strassen omp n=500 procs=1 threads=20 trial=2  0.0177851 s  14.0567 GFLOPS  PASSED max_err=2.277e-15
+strassen omp n=500 procs=1 threads=20 trial=3  0.0110792 s  22.5649 GFLOPS  PASSED max_err=2.277e-15
